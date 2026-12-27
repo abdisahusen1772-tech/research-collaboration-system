@@ -32,11 +32,13 @@ public class LoginFrame extends JFrame {
     private final ServiceRegistry services;
 
     public LoginFrame(ServiceRegistry services) {
-        super("Research Collaboration & Project Management System — Group 04");
+        super(AppAssets.WINDOW_TITLE);
         this.services = services;
+        AppAssets.applyWindowIcon(this);
+        UiUtil.setDefaultCurrency(services.store.getState().getDefaultCurrency());
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(880, 560));
-        setSize(960, 620);
+        setMinimumSize(new Dimension(900, 580));
+        setSize(980, 640);
         setLocationRelativeTo(null);
 
         buildUi();
@@ -51,45 +53,56 @@ public class LoginFrame extends JFrame {
         // Left branding panel
         JPanel hero = new JPanel(new BorderLayout(16, 16));
         hero.setBackground(new Color(15, 23, 42));
-        hero.setBorder(new EmptyBorder(42, 38, 42, 38));
+        hero.setBorder(new EmptyBorder(38, 38, 36, 38));
 
-        JLabel badge = new JLabel("CS 2010 · GROUP 04 · PURE JAVA");
-        badge.setFont(ThemeManager.fontSmall());
-        badge.setForeground(new Color(147, 197, 253));
+        JPanel logoWrap = new JPanel(new BorderLayout());
+        logoWrap.setOpaque(false);
+        logoWrap.add(AppAssets.createLogoBadge(270, 118, 16, 12), BorderLayout.WEST);
 
         JPanel centerCopy = new JPanel(new GridBagLayout());
         centerCopy.setOpaque(false);
         GridBagConstraints g = new GridBagConstraints();
         g.gridx = 0; g.weightx = 1; g.fill = GridBagConstraints.HORIZONTAL; g.insets = new Insets(6, 0, 6, 0);
 
-        JLabel heading = new JLabel("<html>Research Collaboration &amp;<br>Project Management System</html>");
-        heading.setFont(ThemeManager.fontPageTitle().deriveFont(26f));
+        JLabel heading = new JLabel("<html>" + AppAssets.APP_NAME + "<br><span style='font-size:15px;color:#fb923c;'>"
+                + AppAssets.APP_TAGLINE + "</span></html>");
+        heading.setFont(ThemeManager.fontPageTitle().deriveFont(28f));
         heading.setForeground(Color.WHITE);
         g.gridy = 0;
         centerCopy.add(heading, g);
 
-        JLabel desc = new JLabel("<html><p style='color:#cbd5e1;line-height:1.45;'>Centralized Java Swing &amp; Java2D desktop workspace for projects, task dependency graphs, experimental protocol templates, physical document version archiving, budgets, milestones, and supervisor result verification.</p></html>");
+        JLabel desc = new JLabel("<html><p style='color:#cbd5e1;line-height:1.48;'>Unified desktop workspace for research projects, task dependencies, experimental protocols, document version backups, budgets in USD or Ethiopian Birr (ETB), milestones, and supervisor result verification.</p></html>");
         desc.setFont(ThemeManager.fontBody());
         g.gridy = 1;
         centerCopy.add(desc, g);
 
+        JButton btnAudioGuide = StyledControls.createButton("Play Audio Navigation Guide", StyledControls.ButtonVariant.SECONDARY);
+        btnAudioGuide.addActionListener(e -> AudioGuidePlayer.open(this));
+        JPanel audioRow = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 6));
+        audioRow.setOpaque(false);
+        audioRow.add(btnAudioGuide);
+        g.gridy = 2;
+        centerCopy.add(audioRow, g);
+
         JLabel roles = new JLabel("<html><p style='color:#94a3b8;font-size:11px;'><b>Project Leader</b> · Projects, teams, tasks, budgets &amp; archives<br><b>Researcher</b> · Activities, results, documents &amp; discussions<br><b>Supervisor</b> · Progress oversight &amp; result verification</p></html>");
         roles.setFont(ThemeManager.fontSmall());
 
-        hero.add(badge, BorderLayout.NORTH);
+        hero.add(logoWrap, BorderLayout.NORTH);
         hero.add(centerCopy, BorderLayout.CENTER);
         hero.add(roles, BorderLayout.SOUTH);
 
         // Right authentication panel
         JPanel right = new JPanel(new BorderLayout());
         right.setBackground(ThemeManager.bgSurface());
-        right.setBorder(new EmptyBorder(32, 38, 32, 38));
+        right.setBorder(new EmptyBorder(30, 38, 30, 38));
 
         if (firstRun) {
             right.add(buildRegisterPanel(true), BorderLayout.CENTER);
         } else {
             JTabbedPane tabs = new JTabbedPane();
             tabs.setFont(ThemeManager.fontBodyBold());
+            tabs.setBackground(ThemeManager.bgSurface());
+            tabs.setForeground(ThemeManager.textPrimary());
             tabs.addTab("Sign In", buildLoginPanel());
             tabs.addTab("Create Account", buildRegisterPanel(false));
             right.add(tabs, BorderLayout.CENTER);

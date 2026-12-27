@@ -46,9 +46,11 @@ public class MainFrame extends JFrame {
     }
 
     public MainFrame(ServiceRegistry services, User currentUser) {
-        super("Research Collaboration & Project Management System — Group 04");
+        super(AppAssets.WINDOW_TITLE);
         this.services = services;
         this.currentUser = currentUser;
+        AppAssets.applyWindowIcon(this);
+        UiUtil.setDefaultCurrency(services.store.getState().getDefaultCurrency());
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1080, 680));
         setSize(1280, 800);
@@ -64,21 +66,19 @@ public class MainFrame extends JFrame {
 
         // Sidebar
         JPanel sidebar = new JPanel(new BorderLayout());
-        sidebar.setPreferredSize(new Dimension(238, 0));
+        sidebar.setPreferredSize(new Dimension(246, 0));
         sidebar.setBackground(ThemeManager.bgSidebar());
         sidebar.setBorder(new MatteBorder(0, 0, 0, 1, ThemeManager.border()));
 
-        JPanel brand = new JPanel(new BorderLayout(2, 2));
+        JPanel brand = new JPanel(new BorderLayout(4, 6));
         brand.setOpaque(false);
-        brand.setBorder(new EmptyBorder(16, 16, 14, 16));
-        JLabel appName = new JLabel("ResearchLab · Group 04");
-        appName.setFont(ThemeManager.fontSectionTitle());
-        appName.setForeground(ThemeManager.textPrimary());
-        JLabel roleTag = new JLabel("CS 2010 · Pure Java Swing");
-        roleTag.setFont(ThemeManager.fontSmall());
-        roleTag.setForeground(ThemeManager.textMuted());
-        brand.add(appName, BorderLayout.NORTH);
-        brand.add(roleTag, BorderLayout.SOUTH);
+        brand.setBorder(new EmptyBorder(14, 14, 12, 14));
+        JPanel logoBadge = AppAssets.createLogoBadge(196, 62, 10, 6);
+        JLabel tagline = new JLabel(AppAssets.APP_TAGLINE);
+        tagline.setFont(ThemeManager.fontSmall());
+        tagline.setForeground(ThemeManager.textMuted());
+        brand.add(logoBadge, BorderLayout.NORTH);
+        brand.add(tagline, BorderLayout.SOUTH);
 
         JPanel navList = new JPanel();
         navList.setLayout(new BoxLayout(navList, BoxLayout.Y_AXIS));
@@ -110,10 +110,11 @@ public class MainFrame extends JFrame {
         navScroll.setBorder(null);
         navScroll.setOpaque(false);
         navScroll.getViewport().setOpaque(false);
+        StyledControls.styleScrollBars(navScroll, ThemeManager.bgSidebar());
 
         JPanel userBox = new JPanel(new BorderLayout(4, 6));
         userBox.setOpaque(false);
-        userBox.setBorder(new EmptyBorder(12, 14, 14, 14));
+        userBox.setBorder(new EmptyBorder(10, 14, 12, 14));
         JLabel uName = new JLabel(currentUser.getFullName());
         uName.setFont(ThemeManager.fontBodyBold());
         uName.setForeground(ThemeManager.textPrimary());
@@ -127,13 +128,26 @@ public class MainFrame extends JFrame {
 
         JButton btnLogout = StyledControls.createButton("Sign Out", StyledControls.ButtonVariant.SECONDARY);
         btnLogout.addActionListener(e -> {
+            AudioGuidePlayer.stopActiveIfOpen();
             services.auth.logout();
             new LoginFrame(services).setVisible(true);
             dispose();
         });
+
+        JLabel footerMark = new JLabel(AppAssets.APP_NAME + " Workspace");
+        footerMark.setFont(ThemeManager.fontSmall());
+        footerMark.setForeground(ThemeManager.textMuted());
+        footerMark.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        footerMark.setBorder(new EmptyBorder(4, 0, 0, 0));
+
+        JPanel bottomStack = new JPanel(new BorderLayout(0, 4));
+        bottomStack.setOpaque(false);
+        bottomStack.add(btnLogout, BorderLayout.CENTER);
+        bottomStack.add(footerMark, BorderLayout.SOUTH);
+
         userBox.add(new JSeparator(), BorderLayout.NORTH);
         userBox.add(uInfo, BorderLayout.CENTER);
-        userBox.add(btnLogout, BorderLayout.SOUTH);
+        userBox.add(bottomStack, BorderLayout.SOUTH);
 
         sidebar.add(brand, BorderLayout.NORTH);
         sidebar.add(navScroll, BorderLayout.CENTER);
@@ -153,6 +167,8 @@ public class MainFrame extends JFrame {
         topActions.setOpaque(false);
         topActions.setBorder(new EmptyBorder(0, 0, 0, 14));
 
+        JButton btnAudio = StyledControls.createButton("Audio Guide", StyledControls.ButtonVariant.SECONDARY);
+        btnAudio.addActionListener(e -> AudioGuidePlayer.open(this));
         JButton btnSearch = StyledControls.createButton("Search", StyledControls.ButtonVariant.SECONDARY);
         btnSearch.addActionListener(e -> navigateTo("SEARCH"));
         JButton btnTheme = StyledControls.createButton(
@@ -164,6 +180,7 @@ public class MainFrame extends JFrame {
         });
         btnAlerts.addActionListener(e -> navigateTo("NOTIFICATIONS"));
 
+        topActions.add(btnAudio);
         topActions.add(btnSearch);
         topActions.add(btnTheme);
         topActions.add(btnAlerts);

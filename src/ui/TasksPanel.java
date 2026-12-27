@@ -231,7 +231,9 @@ public class TasksPanel extends JPanel implements MainFrame.RefreshablePanel {
 
         DefaultListModel<Task> prereqModel = new DefaultListModel<>();
         JList<Task> prereqList = new JList<>(prereqModel);
+        StyledControls.styleList(prereqList);
         prereqList.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        prereqList.setVisibleRowCount(4);
         Runnable loadPrereqs = () -> {
             prereqModel.clear();
             ResearchProject sel = (ResearchProject) cbProj.getSelectedItem();
@@ -252,6 +254,11 @@ public class TasksPanel extends JPanel implements MainFrame.RefreshablePanel {
         cbProj.addActionListener(e -> loadPrereqs.run());
         loadPrereqs.run();
 
+        javax.swing.JScrollPane descScroll = StyledControls.wrapScroll(txtDesc);
+        descScroll.setPreferredSize(new Dimension(260, 72));
+        javax.swing.JScrollPane prereqScroll = StyledControls.wrapScroll(prereqList);
+        prereqScroll.setPreferredSize(new Dimension(260, 92));
+
         JPanel form = new JPanel(new GridBagLayout());
         form.setOpaque(false);
         GridBagConstraints g = new GridBagConstraints();
@@ -260,11 +267,11 @@ public class TasksPanel extends JPanel implements MainFrame.RefreshablePanel {
         int r = 0;
         addRow(form, g, r++, "Project *", cbProj);
         addRow(form, g, r++, "Task Title *", txtTitle);
-        addRow(form, g, r++, "Description", StyledControls.wrapScroll(txtDesc));
+        addRow(form, g, r++, "Description", descScroll);
         addRow(form, g, r++, "Assignee *", cbAssignee);
         addRow(form, g, r++, "Deadline (YYYY-MM-DD) *", txtDue);
         addRow(form, g, r++, "Priority *", cbPrio);
-        addRow(form, g, r, "Prerequisites (Ctrl-click)", StyledControls.wrapScroll(prereqList));
+        addRow(form, g, r, "Prerequisites (Ctrl-click)", prereqScroll);
 
         JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         btns.setOpaque(false);

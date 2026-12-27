@@ -47,7 +47,40 @@ public final class UiUtil {
         return dt == null ? "—" : dt.format(DATETIME_FMT);
     }
 
+    public static final String[] SUPPORTED_CURRENCIES = {"USD", "ETB"};
+    private static String defaultCurrency = "USD";
+
+    public static String normalizeCurrency(String currency) {
+        return "ETB".equalsIgnoreCase(currency) ? "ETB" : "USD";
+    }
+
+    public static String getDefaultCurrency() {
+        return defaultCurrency;
+    }
+
+    public static void setDefaultCurrency(String currency) {
+        defaultCurrency = normalizeCurrency(currency);
+    }
+
+    public static String currencyDisplayName(String currency) {
+        return "ETB".equalsIgnoreCase(currency) ? "ETB (Ethiopian Birr)" : "USD (US Dollar)";
+    }
+
     public static String fmtCurrency(double amount) {
+        return fmtCurrency(amount, defaultCurrency);
+    }
+
+    public static String fmtCurrency(double amount, String currency) {
+        if ("ETB".equalsIgnoreCase(currency)) {
+            return String.format("ETB %,.2f", amount);
+        }
         return String.format("$%,.2f", amount);
+    }
+
+    public static String fmtCurrencyCompact(double amount, String currency) {
+        if ("ETB".equalsIgnoreCase(currency)) {
+            return String.format("ETB %,.0f", amount);
+        }
+        return String.format("$%,.0f", amount);
     }
 }

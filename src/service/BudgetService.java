@@ -65,8 +65,11 @@ public class BudgetService {
         Expense expense = new Expense(id, projectId, category, cleanDesc, date, rounded, actor.getId());
         store.getState().getExpenses().add(0, expense);
 
+        String amtText = "ETB".equalsIgnoreCase(project.getCurrency())
+                ? String.format("ETB %.2f", rounded)
+                : String.format("$%.2f", rounded);
         history.record(projectId, actor.getId(), "EXPENSE_RECORDED", "Expense Recorded",
-                "Recorded $" + String.format("%.2f", rounded) + " (" + expense.getCategory().getDisplayName() + "): " + cleanDesc);
+                "Recorded " + amtText + " (" + expense.getCategory().getDisplayName() + "): " + cleanDesc);
         store.save();
         return expense;
     }
@@ -90,8 +93,11 @@ public class BudgetService {
             throw new AppException("Expense review must be Approved or Rejected.");
         }
         expense.review(actor.getId(), status, notes);
+        String revAmt = "ETB".equalsIgnoreCase(project.getCurrency())
+                ? String.format("ETB %.2f", expense.getAmount())
+                : String.format("$%.2f", expense.getAmount());
         history.record(project.getId(), actor.getId(), "EXPENSE_REVIEWED", "Expense " + status.getDisplayName(),
-                status.getDisplayName() + " $" + String.format("%.2f", expense.getAmount()) + " for " + expense.getDescription());
+                status.getDisplayName() + " " + revAmt + " for " + expense.getDescription());
         store.save();
         return expense;
     }

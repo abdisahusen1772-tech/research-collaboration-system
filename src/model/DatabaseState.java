@@ -23,6 +23,7 @@ public class DatabaseState implements Serializable {
     private final List<LabResource> resources = new ArrayList<>();
     private final List<NotificationItem> notifications = new ArrayList<>();
     private final List<ProjectHistoryEntry> history = new ArrayList<>();
+    private String defaultCurrency;
 
     public List<User> getUsers() { return users; }
     public List<ResearchProject> getProjects() { return projects; }
@@ -36,4 +37,12 @@ public class DatabaseState implements Serializable {
     public List<LabResource> getResources() { return resources; }
     public List<NotificationItem> getNotifications() { return notifications; }
     public List<ProjectHistoryEntry> getHistory() { return history; }
+
+    public String getDefaultCurrency() {
+        return "ETB".equalsIgnoreCase(defaultCurrency) ? "ETB" : "USD";
+    }
+
+    public void setDefaultCurrency(String defaultCurrency) {
+        this.defaultCurrency = "ETB".equalsIgnoreCase(defaultCurrency) ? "ETB" : "USD";
+    }
 }

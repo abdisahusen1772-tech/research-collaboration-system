@@ -20,12 +20,18 @@ public class BarChartPanel extends JPanel {
     private final Map<String, Double> data = new LinkedHashMap<>();
     private final Color barColor;
     private final boolean currencyFormat;
+    private String currencyCode = "USD";
 
     public BarChartPanel(Color barColor, boolean currencyFormat) {
         this.barColor = barColor;
         this.currencyFormat = currencyFormat;
         setOpaque(false);
         setPreferredSize(new Dimension(320, 180));
+    }
+
+    public void setCurrencyCode(String currencyCode) {
+        this.currencyCode = "ETB".equalsIgnoreCase(currencyCode) ? "ETB" : "USD";
+        repaint();
     }
 
     public void setData(Map<String, Double> newData) {
@@ -56,7 +62,7 @@ public class BarChartPanel extends JPanel {
         }
 
         int labelWidth = 118;
-        int valueWidth = 76;
+        int valueWidth = "ETB".equalsIgnoreCase(currencyCode) && currencyFormat ? 104 : 80;
         int barAreaWidth = Math.max(60, getWidth() - labelWidth - valueWidth - 20);
         int rowHeight = Math.max(22, Math.min(34, (getHeight() - 12) / data.size()));
         int y = 10;
@@ -65,7 +71,14 @@ public class BarChartPanel extends JPanel {
         for (Map.Entry<String, Double> entry : data.entrySet()) {
             double val = entry.getValue() == null ? 0.0 : Math.max(0.0, entry.getValue());
             String label = entry.getKey();
-            String valText = currencyFormat ? String.format("$%.0f", val) : String.format("%.0f", val);
+            String valText;
+            if (currencyFormat) {
+                valText = "ETB".equalsIgnoreCase(currencyCode)
+                        ? String.format("ETB %,.0f", val)
+                        : String.format("$%,.0f", val);
+            } else {
+                valText = String.format("%.0f", val);
+            }
 
             // Label
             g2.setColor(ThemeManager.textSecondary());

@@ -53,7 +53,7 @@ public class DocumentsPanel extends JPanel implements MainFrame.RefreshablePanel
         JPanel titles = new JPanel(new GridLayout(2, 1));
         titles.setOpaque(false);
         titles.add(StyledControls.createPageTitle("Documents & Version History"));
-        titles.add(StyledControls.createSubtitle("Previous physical files are archived safely via java.nio.file.Files.copy on every update."));
+        titles.add(StyledControls.createSubtitle("Previous file versions are backed up automatically on every update."));
 
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         controls.setOpaque(false);

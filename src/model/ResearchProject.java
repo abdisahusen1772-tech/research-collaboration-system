@@ -19,6 +19,7 @@ public class ResearchProject implements Serializable {
     private LocalDate startDate;
     private LocalDate endDate;
     private double budget;
+    private String currency;
     private ProjectStatus status;
     private final String leaderId;
     private final List<String> memberIds = new ArrayList<>();
@@ -42,6 +43,7 @@ public class ResearchProject implements Serializable {
         this.startDate = startDate;
         this.endDate = endDate;
         this.budget = budget;
+        this.currency = "USD";
         this.status = ProjectStatus.ACTIVE;
         this.leaderId = leaderId;
         this.memberIds.add(leaderId);
@@ -56,6 +58,7 @@ public class ResearchProject implements Serializable {
     public LocalDate getStartDate() { return startDate; }
     public LocalDate getEndDate() { return endDate; }
     public double getBudget() { return budget; }
+    public String getCurrency() { return "ETB".equalsIgnoreCase(currency) ? "ETB" : "USD"; }
     public ProjectStatus getStatus() { return status; }
     public String getLeaderId() { return leaderId; }
     public List<String> getMemberIds() { return memberIds; }
@@ -68,6 +71,10 @@ public class ResearchProject implements Serializable {
     public void setStartDate(LocalDate startDate) { this.startDate = startDate; touch(); }
     public void setEndDate(LocalDate endDate) { this.endDate = endDate; touch(); }
     public void setBudget(double budget) { this.budget = budget; touch(); }
+    public void setCurrency(String currency) {
+        this.currency = "ETB".equalsIgnoreCase(currency) ? "ETB" : "USD";
+        touch();
+    }
     public void setStatus(ProjectStatus status) { this.status = status; touch(); }
     public void touch() { this.updatedAt = LocalDateTime.now(); }
 

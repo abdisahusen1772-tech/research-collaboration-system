@@ -68,10 +68,15 @@ public class DashboardPanel extends JPanel implements MainFrame.RefreshablePanel
                 .count();
 
         double totalBudget = 0, totalApproved = 0;
+        boolean hasUsd = false, hasEtb = false;
         for (ResearchProject p : projects) {
+            if ("ETB".equalsIgnoreCase(p.getCurrency())) hasEtb = true;
+            else hasUsd = true;
             totalBudget += p.getBudget();
             totalApproved += services.projects.computeMetrics(p.getId()).getTotalApprovedSpend();
         }
+        String dashCurrency = (hasEtb && !hasUsd) ? "ETB" : (hasUsd && !hasEtb ? "USD" : UiUtil.getDefaultCurrency());
+        boolean mixedCurrencies = hasUsd && hasEtb;
         int overallCompletion = tasks.isEmpty() ? 0 : (int) Math.round((done * 100.0) / tasks.size());
         int budgetPct = totalBudget <= 0 ? 0 : (int) Math.round((totalApproved * 100.0) / totalBudget);
 
@@ -120,8 +125,10 @@ public class DashboardPanel extends JPanel implements MainFrame.RefreshablePanel
                 completedProj + " completed", ThemeManager.primary()));
         kpis.add(StyledControls.createKpiCard("Open Tasks", String.valueOf(pending + inProg),
                 overdue + " overdue · " + done + " done", overdue > 0 ? ThemeManager.danger() : ThemeManager.textPrimary()));
-        kpis.add(StyledControls.createKpiCard("Budget Utilized", budgetPct + "%",
-                UiUtil.fmtCurrency(totalApproved) + " / " + UiUtil.fmtCurrency(totalBudget),
+        kpis.add(StyledControls.createKpiCard("Budget Utilized",
+                mixedCurrencies ? "Multi" : budgetPct + "%",
+                mixedCurrencies ? "Mixed USD & ETB projects"
+                        : UiUtil.fmtCurrency(totalApproved, dashCurrency) + " / " + UiUtil.fmtCurrency(totalBudget, dashCurrency),
                 budgetPct >= 90 ? ThemeManager.danger() : ThemeManager.success()));
         kpis.add(StyledControls.createKpiCard("Pending Verification", String.valueOf(pendingVerify),
                 activities.size() + " total activities", pendingVerify > 0 ? ThemeManager.warning() : ThemeManager.textPrimary()));
@@ -245,7 +252,7 @@ public class DashboardPanel extends JPanel implements MainFrame.RefreshablePanel
 
         JScrollPane sp = new JScrollPane(body);
         sp.setBorder(null);
-        sp.getViewport().setBackground(ThemeManager.bgApp());
+        StyledControls.styleScrollBars(sp, ThemeManager.bgApp());
         add(sp, BorderLayout.CENTER);
         revalidate();
         repaint();

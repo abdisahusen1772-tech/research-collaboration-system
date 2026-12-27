@@ -80,6 +80,7 @@ public class CalendarPanel extends JPanel implements MainFrame.RefreshablePanel 
         detailCard.setPreferredSize(new java.awt.Dimension(300, 0));
         detailCard.add(StyledControls.createFieldLabel("Selected Day Events"), BorderLayout.NORTH);
         JList<String> eventList = new JList<>(dayModel);
+        StyledControls.styleList(eventList);
         eventList.setFont(ThemeManager.fontSmall());
         detailCard.add(StyledControls.wrapScroll(eventList), BorderLayout.CENTER);
         JButton btnOpen = StyledControls.createButton("Open Linked Section", StyledControls.ButtonVariant.PRIMARY);
@@ -136,23 +137,50 @@ public class CalendarPanel extends JPanel implements MainFrame.RefreshablePanel 
             boolean isToday = d.equals(today);
             boolean isSelected = d.equals(selectedDate);
 
-            String label = "<html><b>" + day + "</b>"
-                    + (dayEvents.isEmpty() ? "" : "<br><font size='2'>" + (hasUrgent ? "[!] " : "• ") + dayEvents.size() + " evt</font>")
-                    + "</html>";
-            JButton cell = new JButton(label);
-            cell.setVerticalAlignment(SwingConstants.TOP);
-            cell.setHorizontalAlignment(SwingConstants.LEFT);
-            cell.setFont(ThemeManager.fontSmall());
-            cell.setOpaque(true);
-            cell.setFocusPainted(false);
-            cell.setBackground(isSelected ? ThemeManager.primarySoft()
-                    : (isToday ? ThemeManager.bgSurfaceAlt() : ThemeManager.bgSurface()));
-            Color borderColor = isToday ? ThemeManager.primary()
+            final Color bgColor = isSelected ? ThemeManager.primarySoft()
+                    : (isToday ? ThemeManager.bgSurfaceAlt() : ThemeManager.bgSurface());
+            final Color borderColor = isToday ? ThemeManager.primary()
                     : (hasUrgent ? ThemeManager.danger() : ThemeManager.border());
-            cell.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(borderColor, isToday ? 2 : 1),
-                    new EmptyBorder(4, 6, 4, 6)));
-            cell.setForeground(hasUrgent ? ThemeManager.danger() : ThemeManager.textPrimary());
+            final int borderThick = isToday ? 2 : 1;
+            final String dayText = String.valueOf(day);
+            final String evtText = dayEvents.isEmpty() ? "" : (hasUrgent ? "[!] " : "• ") + dayEvents.size() + " evt";
+            final Color numColor = hasUrgent ? ThemeManager.danger() : ThemeManager.textPrimary();
+            final Color subColor = hasUrgent ? ThemeManager.danger() : ThemeManager.textSecondary();
+
+            // Custom-painted button avoids OS Look-and-Feel overriding dark backgrounds with white.
+            JButton cell = new JButton() {
+                @Override
+                protected void paintComponent(java.awt.Graphics g) {
+                    java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                    g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
+                            java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                    java.awt.geom.RoundRectangle2D shape = new java.awt.geom.RoundRectangle2D.Float(
+                            0.5f, 0.5f, getWidth() - 1f, getHeight() - 1f, 8f, 8f);
+                    g2.setColor(getModel().isRollover() ? ThemeManager.selectionBg() : bgColor);
+                    g2.fill(shape);
+                    g2.setColor(borderColor);
+                    g2.setStroke(new java.awt.BasicStroke(borderThick));
+                    g2.draw(shape);
+
+                    g2.setFont(ThemeManager.fontBodyBold());
+                    g2.setColor(numColor);
+                    g2.drawString(dayText, 8, 20);
+
+                    if (!evtText.isEmpty()) {
+                        g2.setFont(ThemeManager.fontSmall());
+                        g2.setColor(subColor);
+                        g2.drawString(evtText, 8, 38);
+                    }
+                    g2.dispose();
+                }
+            };
+            cell.setContentAreaFilled(false);
+            cell.setBorderPainted(false);
+            cell.setOpaque(false);
+            cell.setFocusPainted(false);
+            cell.setRolloverEnabled(true);
+            cell.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+            cell.setPreferredSize(new java.awt.Dimension(86, 62));
             cell.addActionListener(e -> {
                 selectedDate = d;
                 refreshData();

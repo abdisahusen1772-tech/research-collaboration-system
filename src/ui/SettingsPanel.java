@@ -94,7 +94,7 @@ public class SettingsPanel extends JPanel implements MainFrame.RefreshablePanel 
                 services.auth.changePassword(currentUser, new String(txtCur.getPassword()), new String(txtNew.getPassword()));
                 txtCur.setText("");
                 txtNew.setText("");
-                UiUtil.showSuccess(this, "Password updated and re-hashed with PBKDF2.");
+                UiUtil.showSuccess(this, "Password updated securely.");
             } catch (AppException ex) { UiUtil.showError(this, ex.getMessage()); }
         });
         addRow(passCard, pg, 0, "Current Password", txtCur);
@@ -103,7 +103,7 @@ public class SettingsPanel extends JPanel implements MainFrame.RefreshablePanel 
         body.add(passCard);
         body.add(Box.createVerticalStrut(12));
 
-        // Accessibility Card
+        // Accessibility & Currency Card
         JPanel accCard = StyledControls.createCard();
         accCard.setLayout(new FlowLayout(FlowLayout.LEFT, 12, 6));
         JButton btnTheme = StyledControls.createButton(
@@ -120,16 +120,57 @@ public class SettingsPanel extends JPanel implements MainFrame.RefreshablePanel 
             ThemeManager.setFontScale(i == 0 ? 0.9f : (i == 2 ? 1.15f : 1.0f));
             onThemeChanged.run();
         });
-        JLabel storageInfo = StyledControls.createSubtitle("Data file: " + services.store.getStateFile());
+        JComboBox<String> cbDefaultCur = StyledControls.createComboBox(new String[]{
+                "USD — US Dollar",
+                "ETB — Ethiopian Birr"
+        });
+        cbDefaultCur.setSelectedIndex("ETB".equalsIgnoreCase(services.store.getState().getDefaultCurrency()) ? 1 : 0);
+        cbDefaultCur.addActionListener(e -> {
+            String cur = cbDefaultCur.getSelectedIndex() == 1 ? "ETB" : "USD";
+            services.store.getState().setDefaultCurrency(cur);
+            services.store.save();
+            UiUtil.setDefaultCurrency(cur);
+            UiUtil.showSuccess(this, "Default currency updated to " + UiUtil.currencyDisplayName(cur) + ".");
+        });
+
         accCard.add(btnTheme);
         accCard.add(StyledControls.createFieldLabel("Font Size:"));
         accCard.add(cbScale);
-        accCard.add(storageInfo);
+        accCard.add(StyledControls.createFieldLabel("Default Currency:"));
+        accCard.add(cbDefaultCur);
         body.add(accCard);
+        body.add(Box.createVerticalStrut(12));
+
+        // Audio Guide & Storage Card
+        JPanel helpCard = StyledControls.createCard();
+        helpCard.setLayout(new FlowLayout(FlowLayout.LEFT, 12, 6));
+        JButton btnAudio = StyledControls.createButton("Play Audio Navigation Guide", StyledControls.ButtonVariant.PRIMARY);
+        btnAudio.addActionListener(e -> AudioGuidePlayer.open(javax.swing.SwingUtilities.getWindowAncestor(this)));
+        JLabel storageInfo = StyledControls.createSubtitle("Workspace storage folder: " + services.store.getDataDir());
+        helpCard.add(btnAudio);
+        helpCard.add(storageInfo);
+        body.add(helpCard);
+        body.add(Box.createVerticalStrut(12));
+
+        // About Yengnacollab Footer Card (closing brand logo)
+        JPanel aboutCard = StyledControls.createCard();
+        aboutCard.setLayout(new BorderLayout(16, 6));
+        aboutCard.add(AppAssets.createLogoBadge(170, 62, 12, 8), BorderLayout.WEST);
+        JPanel aboutText = new JPanel(new GridLayout(2, 1, 2, 2));
+        aboutText.setOpaque(false);
+        JLabel aboutTitle = new JLabel(AppAssets.APP_NAME + " — " + AppAssets.APP_TAGLINE);
+        aboutTitle.setFont(ThemeManager.fontSectionTitle());
+        aboutTitle.setForeground(ThemeManager.textPrimary());
+        JLabel aboutSub = StyledControls.createSubtitle(
+                "Organize projects, tasks, research activities, documents, budgets (USD & Ethiopian Birr), and team collaboration in one place.");
+        aboutText.add(aboutTitle);
+        aboutText.add(aboutSub);
+        aboutCard.add(aboutText, BorderLayout.CENTER);
+        body.add(aboutCard);
 
         JScrollPane sp = new JScrollPane(body);
         sp.setBorder(null);
-        sp.getViewport().setBackground(ThemeManager.bgApp());
+        StyledControls.styleScrollBars(sp, ThemeManager.bgApp());
         add(sp, BorderLayout.CENTER);
         revalidate();
         repaint();

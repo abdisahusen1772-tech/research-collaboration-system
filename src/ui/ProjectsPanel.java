@@ -117,7 +117,7 @@ public class ProjectsPanel extends JPanel implements MainFrame.RefreshablePanel 
                         p.getStatus().getDisplayName(),
                         m.getHealth().toString(),
                         m.getCompletionPercentage() + "% (" + m.getCompletedTasks() + "/" + m.getTotalTasks() + ")",
-                        UiUtil.fmtCurrency(p.getBudget()) + " (" + m.getBudgetUtilizationPct() + "%)",
+                        UiUtil.fmtCurrency(p.getBudget(), p.getCurrency()) + " (" + m.getBudgetUtilizationPct() + "%)",
                         p.getMemberIds().size() + " members",
                         UiUtil.fmtDate(p.getStartDate()) + " – " + UiUtil.fmtDate(p.getEndDate())
                 });
@@ -216,8 +216,12 @@ public class ProjectsPanel extends JPanel implements MainFrame.RefreshablePanel 
         txtStart.setText(editing == null ? LocalDate.now().toString() : editing.getStartDate().toString());
         JTextField txtEnd = StyledControls.createTextField(14);
         txtEnd.setText(editing == null ? LocalDate.now().plusDays(90).toString() : editing.getEndDate().toString());
+        JComboBox<String> cbCurrency = StyledControls.createComboBox(UiUtil.SUPPORTED_CURRENCIES);
+        cbCurrency.setSelectedItem(editing == null ? UiUtil.getDefaultCurrency() : editing.getCurrency());
         JTextField txtBudget = StyledControls.createTextField(14);
         txtBudget.setText(editing == null ? "10000" : String.valueOf(editing.getBudget()));
+        JLabel lblBudgetField = StyledControls.createFieldLabel("Budget (" + cbCurrency.getSelectedItem() + ") *");
+        cbCurrency.addActionListener(e -> lblBudgetField.setText("Budget (" + cbCurrency.getSelectedItem() + ") *"));
         JComboBox<ProjectStatus> cbStatus = StyledControls.createComboBox(new ProjectStatus[]{ProjectStatus.ACTIVE, ProjectStatus.COMPLETED});
         if (editing != null) cbStatus.setSelectedItem(editing.getStatus());
 
@@ -227,7 +231,12 @@ public class ProjectsPanel extends JPanel implements MainFrame.RefreshablePanel 
         addFormRow(form, g, r++, "Description", StyledControls.wrapScroll(txtDesc));
         addFormRow(form, g, r++, "Start Date (YYYY-MM-DD) *", txtStart);
         addFormRow(form, g, r++, "End Date (YYYY-MM-DD) *", txtEnd);
-        addFormRow(form, g, r++, "Budget (USD) *", txtBudget);
+        addFormRow(form, g, r++, "Currency *", cbCurrency);
+        g.gridx = 0; g.gridy = r; g.weightx = 0.3;
+        form.add(lblBudgetField, g);
+        g.gridx = 1; g.weightx = 0.7;
+        form.add(txtBudget, g);
+        r++;
         if (editing != null) addFormRow(form, g, r, "Project Status", cbStatus);
 
         JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
@@ -240,10 +249,12 @@ public class ProjectsPanel extends JPanel implements MainFrame.RefreshablePanel 
                 LocalDate sd = UiUtil.parseDateOrNull(txtStart.getText());
                 LocalDate ed = UiUtil.parseDateOrNull(txtEnd.getText());
                 double bVal = Double.parseDouble(txtBudget.getText().trim());
+                String selectedCurrency = (String) cbCurrency.getSelectedItem();
                 if (editing == null) {
                     services.projects.createProject(currentUser, txtCode.getText(), txtName.getText(),
-                            txtDesc.getText(), sd, ed, bVal, Collections.emptyList());
+                            txtDesc.getText(), sd, ed, bVal, Collections.emptyList(), selectedCurrency);
                 } else {
+                    editing.setCurrency(selectedCurrency);
                     services.projects.updateProject(currentUser, editing.getId(), txtName.getText(),
                             txtDesc.getText(), sd, ed, bVal, (ProjectStatus) cbStatus.getSelectedItem());
                 }
@@ -283,7 +294,8 @@ public class ProjectsPanel extends JPanel implements MainFrame.RefreshablePanel 
         JLabel title = StyledControls.createPageTitle(p.getCode() + " — " + p.getName());
         JLabel meta = StyledControls.createSubtitle("Leader: " + services.auth.getUserDisplayName(p.getLeaderId())
                 + " · Status: " + p.getStatus().getDisplayName()
-                + " · Spend: " + UiUtil.fmtCurrency(m.getTotalApprovedSpend()) + " / " + UiUtil.fmtCurrency(p.getBudget()));
+                + " · Spend: " + UiUtil.fmtCurrency(m.getTotalApprovedSpend(), p.getCurrency())
+                + " / " + UiUtil.fmtCurrency(p.getBudget(), p.getCurrency()));
         JLabel reasons = new JLabel("Health basis: " + String.join(" ", m.getHealthReasons()));
         reasons.setFont(ThemeManager.fontSmall());
         reasons.setForeground(ThemeManager.textSecondary());
@@ -314,6 +326,7 @@ public class ProjectsPanel extends JPanel implements MainFrame.RefreshablePanel 
         };
         fillMembers.run();
         JList<String> memList = new JList<>(memModel);
+        StyledControls.styleList(memList);
         memList.setFont(ThemeManager.fontBody());
         teamCard.add(StyledControls.wrapScroll(memList), BorderLayout.CENTER);
 
@@ -378,6 +391,7 @@ public class ProjectsPanel extends JPanel implements MainFrame.RefreshablePanel 
             hModel.addElement(UiUtil.fmtDateTime(h.getTimestamp()) + " — " + h.getTitle() + ": " + h.getDetails());
         }
         JList<String> hList = new JList<>(hModel);
+        StyledControls.styleList(hList);
         hList.setFont(ThemeManager.fontSmall());
         histCard.add(StyledControls.wrapScroll(hList), BorderLayout.CENTER);
 

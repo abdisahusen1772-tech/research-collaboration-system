@@ -199,7 +199,7 @@ public class MyWorkPanel extends JPanel implements MainFrame.RefreshablePanel {
 
         JScrollPane scroll = new JScrollPane(body);
         scroll.setBorder(null);
-        scroll.getViewport().setBackground(ThemeManager.bgApp());
+        StyledControls.styleScrollBars(scroll, ThemeManager.bgApp());
         add(scroll, BorderLayout.CENTER);
         revalidate();
         repaint();

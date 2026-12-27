@@ -97,6 +97,19 @@ public class ProjectService {
             LocalDate endDate,
             double budget,
             List<String> initialMemberIds) {
+        return createProject(actor, code, name, description, startDate, endDate, budget, initialMemberIds, "USD");
+    }
+
+    public ResearchProject createProject(
+            User actor,
+            String code,
+            String name,
+            String description,
+            LocalDate startDate,
+            LocalDate endDate,
+            double budget,
+            List<String> initialMemberIds,
+            String currency) {
         if (!actor.getPermissions().canManageProjects()) {
             throw new AppException("Only Project Leaders are authorized to create research projects.");
         }
@@ -126,6 +139,7 @@ public class ProjectService {
         String id = "proj-" + UUID.randomUUID().toString().substring(0, 8);
         double roundedBudget = Math.round(budget * 100.0) / 100.0;
         ResearchProject project = new ResearchProject(id, cleanCode, cleanName, description, startDate, endDate, roundedBudget, actor.getId());
+        project.setCurrency(currency);
 
         if (initialMemberIds != null) {
             for (String uid : initialMemberIds) {
@@ -140,8 +154,11 @@ public class ProjectService {
         }
 
         store.getState().getProjects().add(project);
+        String budgetText = "ETB".equalsIgnoreCase(project.getCurrency())
+                ? String.format("ETB %.2f", roundedBudget)
+                : String.format("$%.2f", roundedBudget);
         history.record(id, actor.getId(), "PROJECT_CREATED", "Project Created",
-                "Created " + cleanCode + " (" + cleanName + ") with budget $" + String.format("%.2f", roundedBudget) + ".");
+                "Created " + cleanCode + " (" + cleanName + ") with budget " + budgetText + ".");
         store.save();
         return project;
     }

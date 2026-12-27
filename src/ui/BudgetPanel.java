@@ -81,11 +81,17 @@ public class BudgetPanel extends JPanel implements MainFrame.RefreshablePanel {
         List<Expense> expenses = services.budget.listAccessibleExpenses(currentUser);
 
         double allocated = 0, recorded = 0, approved = 0;
+        boolean hasUsd = false, hasEtb = false;
         for (ResearchProject p : projects) {
+            if ("ETB".equalsIgnoreCase(p.getCurrency())) hasEtb = true;
+            else hasUsd = true;
             allocated += p.getBudget();
             recorded += services.projects.computeMetrics(p.getId()).getTotalRecordedSpend();
             approved += services.projects.computeMetrics(p.getId()).getTotalApprovedSpend();
         }
+        String kpiCurrency = (hasEtb && !hasUsd) ? "ETB" : (hasUsd && !hasEtb ? "USD" : UiUtil.getDefaultCurrency());
+        boolean mixedCurrencies = hasUsd && hasEtb;
+        String mixedHint = mixedCurrencies ? " (mixed USD/ETB)" : "";
         double remaining = allocated - approved;
         int utilPct = allocated <= 0 ? 0 : (int) Math.round((approved * 100.0) / allocated);
 
@@ -94,22 +100,44 @@ public class BudgetPanel extends JPanel implements MainFrame.RefreshablePanel {
 
         JPanel kpis = new JPanel(new GridLayout(1, 4, 12, 12));
         kpis.setOpaque(false);
-        kpis.add(StyledControls.createKpiCard("Allocated Budget", UiUtil.fmtCurrency(allocated), projects.size() + " project(s)", ThemeManager.textPrimary()));
-        kpis.add(StyledControls.createKpiCard("Recorded Spend", UiUtil.fmtCurrency(recorded), expenses.size() + " expense(s)", ThemeManager.textPrimary()));
-        kpis.add(StyledControls.createKpiCard("Approved Spend", UiUtil.fmtCurrency(approved), utilPct + "% utilized",
+        kpis.add(StyledControls.createKpiCard("Allocated Budget",
+                mixedCurrencies ? "Multi" : UiUtil.fmtCurrency(allocated, kpiCurrency),
+                projects.size() + " project(s)" + mixedHint, ThemeManager.textPrimary()));
+        kpis.add(StyledControls.createKpiCard("Recorded Spend",
+                mixedCurrencies ? "See table" : UiUtil.fmtCurrency(recorded, kpiCurrency),
+                expenses.size() + " expense(s)" + mixedHint, ThemeManager.textPrimary()));
+        kpis.add(StyledControls.createKpiCard("Approved Spend",
+                mixedCurrencies ? "See table" : UiUtil.fmtCurrency(approved, kpiCurrency),
+                mixedCurrencies ? "View per project" : utilPct + "% utilized",
                 utilPct > 100 ? ThemeManager.danger() : (utilPct >= 80 ? ThemeManager.warning() : ThemeManager.success())));
-        kpis.add(StyledControls.createKpiCard("Remaining Budget", UiUtil.fmtCurrency(remaining),
-                remaining < 0 ? "[!] Over budget" : "Available balance", remaining < 0 ? ThemeManager.danger() : ThemeManager.primary()));
+        kpis.add(StyledControls.createKpiCard("Remaining Budget",
+                mixedCurrencies ? "Per project" : UiUtil.fmtCurrency(remaining, kpiCurrency),
+                mixedCurrencies ? "USD & ETB tracked" : (remaining < 0 ? "[!] Over budget" : "Available balance"),
+                remaining < 0 && !mixedCurrencies ? ThemeManager.danger() : ThemeManager.primary()));
 
         JPanel chartCard = StyledControls.createCard();
         chartCard.setLayout(new BorderLayout(6, 6));
-        JLabel cTitle = new JLabel("Approved Spending by Category");
+        JLabel cTitle = new JLabel("Approved Spending by Category" + (mixedCurrencies ? " (" + kpiCurrency + " projects)" : ""));
         cTitle.setFont(ThemeManager.fontSectionTitle());
         cTitle.setForeground(ThemeManager.textPrimary());
         BarChartPanel bar = new BarChartPanel(ThemeManager.success(), true);
-        Map<ExpenseCategory, Double> catMap = services.budget.getApprovedSpendByCategory(currentUser, null);
+        bar.setCurrencyCode(kpiCurrency);
+        Map<ExpenseCategory, Double> chartCatMap;
+        if (mixedCurrencies) {
+            chartCatMap = new java.util.EnumMap<>(ExpenseCategory.class);
+            for (Expense e : expenses) {
+                if (e.getStatus() != ExpenseStatus.APPROVED) continue;
+                ResearchProject p = services.projects.findById(e.getProjectId());
+                String cur = p == null ? "USD" : p.getCurrency();
+                if (kpiCurrency.equalsIgnoreCase(cur)) {
+                    chartCatMap.put(e.getCategory(), chartCatMap.getOrDefault(e.getCategory(), 0.0) + e.getAmount());
+                }
+            }
+        } else {
+            chartCatMap = services.budget.getApprovedSpendByCategory(currentUser, null);
+        }
         Map<String, Double> chartData = new LinkedHashMap<>();
-        for (Map.Entry<ExpenseCategory, Double> e : catMap.entrySet()) {
+        for (Map.Entry<ExpenseCategory, Double> e : chartCatMap.entrySet()) {
             chartData.put(e.getKey().getDisplayName(), e.getValue());
         }
         bar.setData(chartData);
@@ -131,10 +159,11 @@ public class BudgetPanel extends JPanel implements MainFrame.RefreshablePanel {
             };
             for (Expense e : expenses) {
                 ResearchProject p = services.projects.findById(e.getProjectId());
+                String cur = p == null ? UiUtil.getDefaultCurrency() : p.getCurrency();
                 model.addRow(new Object[]{
                         p == null ? "" : p.getCode(), UiUtil.fmtDate(e.getDate()),
                         e.getCategory().getDisplayName(), e.getDescription(),
-                        UiUtil.fmtCurrency(e.getAmount()), e.getStatus().toString(),
+                        UiUtil.fmtCurrency(e.getAmount(), cur), e.getStatus().toString(),
                         services.auth.getUserDisplayName(e.getRecordedByUserId())
                 });
             }
@@ -191,6 +220,14 @@ public class BudgetPanel extends JPanel implements MainFrame.RefreshablePanel {
         txtDate.setText(LocalDate.now().toString());
         JTextField txtAmt = StyledControls.createTextField(14);
 
+        ResearchProject initialProj = (ResearchProject) cbProj.getSelectedItem();
+        JLabel lblAmt = StyledControls.createFieldLabel(
+                "Amount (" + (initialProj == null ? UiUtil.getDefaultCurrency() : initialProj.getCurrency()) + ") *");
+        cbProj.addActionListener(e -> {
+            ResearchProject sel = (ResearchProject) cbProj.getSelectedItem();
+            lblAmt.setText("Amount (" + (sel == null ? UiUtil.getDefaultCurrency() : sel.getCurrency()) + ") *");
+        });
+
         JPanel form = new JPanel(new GridBagLayout());
         form.setOpaque(false);
         GridBagConstraints g = new GridBagConstraints();
@@ -201,7 +238,10 @@ public class BudgetPanel extends JPanel implements MainFrame.RefreshablePanel {
         addRow(form, g, r++, "Category *", cbCat);
         addRow(form, g, r++, "Description *", txtDesc);
         addRow(form, g, r++, "Date (YYYY-MM-DD) *", txtDate);
-        addRow(form, g, r, "Amount (USD) *", txtAmt);
+        g.gridx = 0; g.gridy = r; g.weightx = 0.34;
+        form.add(lblAmt, g);
+        g.gridx = 1; g.weightx = 0.66;
+        form.add(txtAmt, g);
 
         JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         btns.setOpaque(false);

@@ -1,5 +1,6 @@
 package ui.theme;
 
+import javax.swing.UIManager;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.GraphicsEnvironment;
@@ -8,8 +9,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Centralized design system for the pure-Java Swing interface.
- * Supports comfortable Light / Dark palettes and dynamic font scaling (sm / md / lg).
+ * Centralized design system for Yengnacollab.
+ * Supports high-contrast Light / Dark palettes and dynamic font scaling (sm / md / lg).
  */
 public final class ThemeManager {
     private static boolean darkMode = false;
@@ -29,11 +30,73 @@ public final class ThemeManager {
     }
 
     public static boolean isDarkMode() { return darkMode; }
-    public static void setDarkMode(boolean dark) { darkMode = dark; }
-    public static void toggleDarkMode() { darkMode = !darkMode; }
+    public static void setDarkMode(boolean dark) {
+        darkMode = dark;
+        applyUiDefaults();
+    }
+    public static void toggleDarkMode() {
+        darkMode = !darkMode;
+        applyUiDefaults();
+    }
 
     public static float getFontScale() { return fontScale; }
     public static void setFontScale(float scale) { fontScale = Math.max(0.85f, Math.min(1.25f, scale)); }
+
+    /** Applies consistent Light/Dark defaults across standard controls and modal dialogs. */
+    public static void applyUiDefaults() {
+        Color app = bgApp();
+        Color surface = bgSurface();
+        Color alt = bgSurfaceAlt();
+        Color input = inputBg();
+        Color text = textPrimary();
+        Color textSec = textSecondary();
+        Color selBg = selectionBg();
+
+        UIManager.put("Panel.background", app);
+        UIManager.put("Panel.foreground", text);
+        UIManager.put("Label.foreground", text);
+        UIManager.put("OptionPane.background", surface);
+        UIManager.put("OptionPane.messageForeground", text);
+        UIManager.put("OptionPane.foreground", text);
+        UIManager.put("ComboBox.background", input);
+        UIManager.put("ComboBox.foreground", text);
+        UIManager.put("ComboBox.selectionBackground", selBg);
+        UIManager.put("ComboBox.selectionForeground", text);
+        UIManager.put("ComboBox.disabledBackground", alt);
+        UIManager.put("ComboBox.disabledForeground", textSec);
+        UIManager.put("List.background", input);
+        UIManager.put("List.foreground", text);
+        UIManager.put("List.selectionBackground", selBg);
+        UIManager.put("List.selectionForeground", text);
+        UIManager.put("TextField.background", input);
+        UIManager.put("TextField.foreground", text);
+        UIManager.put("TextField.caretForeground", text);
+        UIManager.put("TextField.inactiveForeground", textSec);
+        UIManager.put("PasswordField.background", input);
+        UIManager.put("PasswordField.foreground", text);
+        UIManager.put("PasswordField.caretForeground", text);
+        UIManager.put("TextArea.background", input);
+        UIManager.put("TextArea.foreground", text);
+        UIManager.put("TextArea.caretForeground", text);
+        UIManager.put("ScrollPane.background", surface);
+        UIManager.put("Viewport.background", surface);
+        UIManager.put("TabbedPane.background", surface);
+        UIManager.put("TabbedPane.foreground", text);
+        UIManager.put("TabbedPane.selected", alt);
+        UIManager.put("TabbedPane.contentAreaColor", surface);
+        UIManager.put("TabbedPane.focus", primary());
+        UIManager.put("Slider.background", surface);
+        UIManager.put("Slider.foreground", primary());
+        UIManager.put("Table.background", surface);
+        UIManager.put("Table.foreground", text);
+        UIManager.put("Table.selectionBackground", selBg);
+        UIManager.put("Table.selectionForeground", text);
+        UIManager.put("Table.gridColor", border());
+        UIManager.put("TableHeader.background", alt);
+        UIManager.put("TableHeader.foreground", textSec);
+        UIManager.put("ToolTip.background", alt);
+        UIManager.put("ToolTip.foreground", text);
+    }
 
     // --- Color Palette ---
     public static Color bgApp() {
@@ -55,10 +118,10 @@ public final class ThemeManager {
         return darkMode ? new Color(241, 245, 249) : new Color(15, 23, 42);
     }
     public static Color textSecondary() {
-        return darkMode ? new Color(148, 163, 184) : new Color(71, 85, 105);
+        return darkMode ? new Color(180, 194, 212) : new Color(71, 85, 105);
     }
     public static Color textMuted() {
-        return darkMode ? new Color(100, 116, 139) : new Color(100, 116, 139);
+        return darkMode ? new Color(148, 163, 184) : new Color(100, 116, 139);
     }
     public static Color primary() {
         return darkMode ? new Color(59, 130, 246) : new Color(29, 78, 216);
@@ -67,7 +130,10 @@ public final class ThemeManager {
         return darkMode ? new Color(37, 99, 235) : new Color(30, 64, 175);
     }
     public static Color primarySoft() {
-        return darkMode ? new Color(30, 58, 138, 95) : new Color(239, 246, 255);
+        return darkMode ? new Color(30, 58, 138) : new Color(239, 246, 255);
+    }
+    public static Color selectionBg() {
+        return darkMode ? new Color(30, 64, 135) : new Color(219, 234, 254);
     }
     public static Color success() {
         return darkMode ? new Color(52, 211, 153) : new Color(5, 150, 105);

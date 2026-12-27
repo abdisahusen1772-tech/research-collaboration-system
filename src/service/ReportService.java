@@ -62,16 +62,18 @@ public class ReportService {
     public void exportBudgetCsv(User user, String projectIdFilter, Path targetFile) {
         Set<String> allowed = projects.getAccessibleProjectIds(user);
         StringBuilder sb = new StringBuilder();
-        sb.append("Project,Date,Category,Description,Amount(USD),Status,RecordedBy,ReviewNotes\n");
+        sb.append("Project,Date,Category,Description,Amount,Currency,Status,RecordedBy,ReviewNotes\n");
         for (Expense e : store.getState().getExpenses()) {
             if (!allowed.contains(e.getProjectId())) continue;
             if (projectIdFilter != null && !projectIdFilter.isEmpty() && !projectIdFilter.equals(e.getProjectId())) continue;
             ResearchProject p = projects.findById(e.getProjectId());
+            String cur = p == null ? "USD" : p.getCurrency();
             sb.append(csvCell(p == null ? "" : p.getCode())).append(',');
             sb.append(csvCell(String.valueOf(e.getDate()))).append(',');
             sb.append(csvCell(e.getCategory().getDisplayName())).append(',');
             sb.append(csvCell(e.getDescription())).append(',');
             sb.append(String.format("%.2f", e.getAmount())).append(',');
+            sb.append(csvCell(cur)).append(',');
             sb.append(csvCell(e.getStatus().getDisplayName())).append(',');
             sb.append(csvCell(auth.getUserDisplayName(e.getRecordedByUserId()))).append(',');
             sb.append(csvCell(e.getReviewNotes())).append('\n');
@@ -82,6 +84,7 @@ public class ReportService {
     public void exportHtmlDossier(User user, String projectId, Path targetFile) {
         ResearchProject p = projects.assertAccess(user, projectId);
         ProjectMetrics m = projects.computeMetrics(projectId);
+        String curPrefix = "ETB".equalsIgnoreCase(p.getCurrency()) ? "ETB " : "$";
 
         StringBuilder html = new StringBuilder();
         html.append("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\">");
@@ -103,11 +106,11 @@ public class ReportService {
         html.append("<div class=\"card\"><strong>Health</strong><br>").append(esc(m.getHealth().toString())).append("</div>");
         html.append("<div class=\"card\"><strong>Progress</strong><br>").append(m.getCompletionPercentage())
             .append("% (").append(m.getCompletedTasks()).append("/").append(m.getTotalTasks()).append(")</div>");
-        html.append("<div class=\"card\"><strong>Approved Spend</strong><br>$")
-            .append(String.format("%.2f", m.getTotalApprovedSpend())).append(" / $")
-            .append(String.format("%.2f", p.getBudget())).append("</div>");
-        html.append("<div class=\"card\"><strong>Remaining</strong><br>$")
-            .append(String.format("%.2f", m.getRemainingBudget())).append("</div></div>");
+        html.append("<div class=\"card\"><strong>Approved Spend</strong><br>").append(curPrefix)
+            .append(String.format("%,.2f", m.getTotalApprovedSpend())).append(" / ").append(curPrefix)
+            .append(String.format("%,.2f", p.getBudget())).append("</div>");
+        html.append("<div class=\"card\"><strong>Remaining</strong><br>").append(curPrefix)
+            .append(String.format("%,.2f", m.getRemainingBudget())).append("</div></div>");
 
         html.append("<h2>Tasks</h2><table><tr><th>Title</th><th>Assignee</th><th>Priority</th><th>Status</th><th>Deadline</th></tr>");
         for (Task t : store.getState().getTasks()) {

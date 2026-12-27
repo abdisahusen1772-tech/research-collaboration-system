@@ -40,7 +40,7 @@ public class ReportsPanel extends JPanel implements MainFrame.RefreshablePanel {
         JPanel head = new JPanel(new GridLayout(2, 1));
         head.setOpaque(false);
         head.add(StyledControls.createPageTitle("Reports, Exports & Audit History"));
-        head.add(StyledControls.createSubtitle("Export CSV spreadsheets, pure-Java HTML research dossiers, and serialized backups."));
+        head.add(StyledControls.createSubtitle("Export CSV spreadsheets, formatted HTML research dossiers, and workspace backups."));
         add(head, BorderLayout.NORTH);
         add(body, BorderLayout.CENTER);
     }
@@ -54,6 +54,7 @@ public class ReportsPanel extends JPanel implements MainFrame.RefreshablePanel {
         for (ResearchProject p : services.projects.getAccessibleProjects(currentUser)) {
             cbProject.addItem(p);
         }
+        StyledControls.styleComboBox(cbProject);
 
         JPanel exportCard = StyledControls.createCard();
         exportCard.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 4));
@@ -63,7 +64,7 @@ public class ReportsPanel extends JPanel implements MainFrame.RefreshablePanel {
         JButton btnDossier = StyledControls.createButton("Export HTML Dossier", StyledControls.ButtonVariant.PRIMARY);
         JButton btnTasksCsv = StyledControls.createButton("Export Tasks CSV", StyledControls.ButtonVariant.SECONDARY);
         JButton btnBudgetCsv = StyledControls.createButton("Export Budget CSV", StyledControls.ButtonVariant.SECONDARY);
-        JButton btnBackup = StyledControls.createButton("Create .ser Backup", StyledControls.ButtonVariant.SECONDARY);
+        JButton btnBackup = StyledControls.createButton("Create Backup", StyledControls.ButtonVariant.SECONDARY);
 
         btnDossier.addActionListener(e -> {
             ResearchProject p = (ResearchProject) cbProject.getSelectedItem();
