@@ -1,0 +1,10 @@
+# Copy this file to db.properties (same folder) and fill in your details.
+# Without db.properties the app saves to the local data/ folder.
+#
+# Local PostgreSQL (first run: CREATE DATABASE rcpms;)
+db.url=jdbc:postgresql://localhost:5432/rcpms
+db.user=postgres
+db.password=YOUR_PASSWORD
+#
+# Hosted PostgreSQL shared by the group (Neon, Supabase, etc.):
+# db.url=jdbc:postgresql://HOST:5432/DATABASE?sslmode=require
