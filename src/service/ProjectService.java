@@ -44,7 +44,8 @@ public class ProjectService {
         for (ResearchProject p : all) {
             if (p.getLeaderId().equals(uid)
                     || p.getMemberIds().contains(uid)
-                    || p.getSupervisorIds().contains(uid)) {
+                    || p.getSupervisorIds().contains(uid)
+                    || hasTaskIn(uid, p.getId())) {
                 mine.add(p);
             }
         }
@@ -66,6 +67,12 @@ public class ProjectService {
         return null;
     }
 
+    /** Being assigned a task in a project gives access to that project. */
+    private boolean hasTaskIn(String userId, String projectId) {
+        return store.getState().getTasks().stream()
+                .anyMatch(t -> projectId.equals(t.getProjectId()) && userId.equals(t.getAssigneeId()));
+    }
+
     public ResearchProject assertAccess(User user, String projectId) {
         ResearchProject project = findById(projectId);
         if (project == null) {
@@ -75,7 +82,8 @@ public class ProjectService {
         String uid = user.getId();
         if (project.getLeaderId().equals(uid)
                 || project.getMemberIds().contains(uid)
-                || project.getSupervisorIds().contains(uid)) {
+                || project.getSupervisorIds().contains(uid)
+                || hasTaskIn(uid, project.getId())) {
             return project;
         }
         throw new AppException("You do not have permission to access this project.");
@@ -97,19 +105,7 @@ public class ProjectService {
             LocalDate endDate,
             double budget,
             List<String> initialMemberIds) {
-        return createProject(actor, code, name, description, startDate, endDate, budget, initialMemberIds, "USD");
-    }
-
-    public ResearchProject createProject(
-            User actor,
-            String code,
-            String name,
-            String description,
-            LocalDate startDate,
-            LocalDate endDate,
-            double budget,
-            List<String> initialMemberIds,
-            String currency) {
+        store.refresh();
         if (!actor.getPermissions().canManageProjects()) {
             throw new AppException("Only Project Leaders are authorized to create research projects.");
         }
@@ -139,7 +135,6 @@ public class ProjectService {
         String id = "proj-" + UUID.randomUUID().toString().substring(0, 8);
         double roundedBudget = Math.round(budget * 100.0) / 100.0;
         ResearchProject project = new ResearchProject(id, cleanCode, cleanName, description, startDate, endDate, roundedBudget, actor.getId());
-        project.setCurrency(currency);
 
         if (initialMemberIds != null) {
             for (String uid : initialMemberIds) {
@@ -154,11 +149,8 @@ public class ProjectService {
         }
 
         store.getState().getProjects().add(project);
-        String budgetText = "ETB".equalsIgnoreCase(project.getCurrency())
-                ? String.format("ETB %.2f", roundedBudget)
-                : String.format("$%.2f", roundedBudget);
         history.record(id, actor.getId(), "PROJECT_CREATED", "Project Created",
-                "Created " + cleanCode + " (" + cleanName + ") with budget " + budgetText + ".");
+                "Created " + cleanCode + " (" + cleanName + ") with budget $" + String.format("%.2f", roundedBudget) + ".");
         store.save();
         return project;
     }
@@ -172,6 +164,7 @@ public class ProjectService {
             LocalDate endDate,
             double budget,
             ProjectStatus status) {
+        store.refresh();
         if (!actor.getPermissions().canManageProjects()) {
             throw new AppException("Only Project Leaders are authorized to edit projects.");
         }
@@ -202,6 +195,7 @@ public class ProjectService {
     }
 
     public void assignMember(User actor, String projectId, String memberUserId) {
+        store.refresh();
         if (!actor.getPermissions().canManageMembers()) {
             throw new AppException("Only Project Leaders can assign project members.");
         }
@@ -225,6 +219,7 @@ public class ProjectService {
     }
 
     public void removeMember(User actor, String projectId, String memberUserId) {
+        store.refresh();
         if (!actor.getPermissions().canManageMembers()) {
             throw new AppException("Only Project Leaders can remove project members.");
         }
@@ -244,6 +239,7 @@ public class ProjectService {
     }
 
     public void archiveProject(User actor, String projectId) {
+        store.refresh();
         if (!actor.getPermissions().canArchiveProjects()) {
             throw new AppException("Only Project Leaders can archive projects.");
         }
@@ -255,6 +251,7 @@ public class ProjectService {
     }
 
     public void restoreProject(User actor, String projectId) {
+        store.refresh();
         if (!actor.getPermissions().canArchiveProjects()) {
             throw new AppException("Only Project Leaders can restore archived projects.");
         }

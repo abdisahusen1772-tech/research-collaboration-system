@@ -53,6 +53,7 @@ public class CommentService {
     }
 
     public Comment addComment(User actor, String projectId, CommentTargetType type, String targetId, String message) {
+        store.refresh();
         ResearchProject project = projects.assertAccess(actor, projectId);
         projects.assertWritable(project);
 
@@ -85,6 +86,7 @@ public class CommentService {
     }
 
     public void deleteComment(User actor, String commentId) {
+        store.refresh();
         Comment c = findById(commentId);
         if (c == null) throw new AppException("Comment not found.");
         ResearchProject project = projects.assertAccess(actor, c.getProjectId());

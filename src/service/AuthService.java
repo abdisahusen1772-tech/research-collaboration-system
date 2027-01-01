@@ -41,6 +41,7 @@ public class AuthService {
     }
 
     public User login(String identifier, String password) {
+        store.refresh();
         String cleanId = identifier == null ? "" : identifier.trim().toLowerCase();
         if (cleanId.isEmpty() || password == null || password.isEmpty()) {
             throw new AppException("Please enter both username/email and password.");
@@ -90,6 +91,7 @@ public class AuthService {
      * without logging out. Shared or blank emails are permitted as long as usernames remain unique.
      */
     public User addTeamMember(User actor, String fullName, String username, String email, String department, Role role, String password) {
+        store.refresh();
         if (actor == null || !actor.getPermissions().canManageMembers()) {
             throw new AppException("Only Project Leaders are authorized to add new team members.");
         }

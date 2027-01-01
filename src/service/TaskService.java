@@ -82,6 +82,7 @@ public class TaskService {
             LocalDate deadline,
             TaskPriority priority,
             List<String> prerequisiteIds) {
+        store.refresh();
         if (!actor.getPermissions().canAssignTasks()) {
             throw new AppException("Only Project Leaders are authorized to create and assign tasks.");
         }
@@ -117,6 +118,7 @@ public class TaskService {
             TaskPriority priority,
             TaskStatus newStatus,
             List<String> prerequisiteIds) {
+        store.refresh();
         Task task = findById(taskId);
         if (task == null) throw new AppException("Task not found.");
         ResearchProject project = projects.assertAccess(actor, task.getProjectId());
@@ -162,6 +164,7 @@ public class TaskService {
     }
 
     public void deleteTask(User actor, String taskId) {
+        store.refresh();
         if (!actor.getPermissions().canAssignTasks()) {
             throw new AppException("Only Project Leaders are authorized to delete tasks.");
         }

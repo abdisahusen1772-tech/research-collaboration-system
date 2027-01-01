@@ -95,6 +95,7 @@ public class DocumentService {
             String documentId,
             String newLocalFilePath,
             String changeNotes) {
+        store.refresh();
         if (!actor.getPermissions().canManageDocuments()) {
             throw new AppException("You do not have permission to update documents.");
         }
@@ -134,6 +135,7 @@ public class DocumentService {
      * physical file (never overwriting or deleting historical versions).
      */
     public DocumentVersion restoreVersion(User actor, String documentId, int sourceVersionNumber) {
+        store.refresh();
         if (!actor.getPermissions().canManageDocuments()) {
             throw new AppException("You do not have permission to restore document versions.");
         }

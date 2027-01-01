@@ -44,6 +44,7 @@ public class MilestoneService {
             String description,
             LocalDate targetDate,
             String responsibleUserId) {
+        store.refresh();
         if (!actor.getPermissions().canManageProjects()) {
             throw new AppException("Only Project Leaders can create project milestones.");
         }
@@ -86,6 +87,7 @@ public class MilestoneService {
     }
 
     public void deleteMilestone(User actor, String milestoneId) {
+        store.refresh();
         if (!actor.getPermissions().canManageProjects()) {
             throw new AppException("Only Project Leaders can delete milestones.");
         }

@@ -46,6 +46,7 @@ public class ResourceService {
             String unit,
             double minQuantity,
             LocalDate expirationDate) {
+        store.refresh();
         if (!actor.getPermissions().canManageResources()) {
             throw new AppException("Only Project Leaders and Researchers can manage lab resources.");
         }
@@ -79,6 +80,7 @@ public class ResourceService {
     }
 
     public void deleteResource(User actor, String resourceId) {
+        store.refresh();
         if (!actor.getPermissions().canManageResources()) {
             throw new AppException("You do not have permission to delete resources.");
         }

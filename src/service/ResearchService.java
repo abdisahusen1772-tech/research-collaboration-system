@@ -48,6 +48,7 @@ public class ResearchService {
             String observationsGuide,
             String resultsGuide,
             String conclusionGuide) {
+        store.refresh();
         if (!actor.getPermissions().canSubmitResearch()) {
             throw new AppException("Only Project Leaders and Researchers can create research templates.");
         }
@@ -65,6 +66,7 @@ public class ResearchService {
     }
 
     public void deleteTemplate(User actor, String templateId) {
+        store.refresh();
         if (!actor.getPermissions().canManageProjects()) {
             throw new AppException("Only Project Leaders can delete protocol templates.");
         }
@@ -99,6 +101,7 @@ public class ResearchService {
             LocalDate date,
             String resultSummary,
             List<QuantitativeMeasurement> measurements) {
+        store.refresh();
         if (!actor.getPermissions().canSubmitResearch()) {
             throw new AppException("Only Researchers and Project Leaders can record research activities.");
         }
@@ -129,6 +132,7 @@ public class ResearchService {
             String activityId,
             String summary,
             List<QuantitativeMeasurement> measurements) {
+        store.refresh();
         if (!actor.getPermissions().canSubmitResearch()) {
             throw new AppException("Only Researchers and Project Leaders can submit research results.");
         }
@@ -153,6 +157,7 @@ public class ResearchService {
     }
 
     public void verifyResult(User actor, String activityId, VerificationStatus status, String feedback) {
+        store.refresh();
         if (!actor.getPermissions().canVerifyResearch()) {
             throw new AppException("Only Supervisors are authorized to verify submitted research results.");
         }
