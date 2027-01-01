@@ -1,6 +1,7 @@
 package ui.theme;
 
 import javax.swing.UIManager;
+import javax.swing.plaf.ColorUIResource;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.GraphicsEnvironment;
@@ -9,8 +10,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Centralized design system for Yengnacollab.
- * Supports high-contrast Light / Dark palettes and dynamic font scaling (sm / md / lg).
+ * Centralized design system for the desktop interface.
+ * Supports comfortable Light / Dark palettes and dynamic font scaling (sm / md / lg).
  */
 public final class ThemeManager {
     private static boolean darkMode = false;
@@ -30,73 +31,70 @@ public final class ThemeManager {
     }
 
     public static boolean isDarkMode() { return darkMode; }
-    public static void setDarkMode(boolean dark) {
-        darkMode = dark;
-        applyUiDefaults();
+    public static void setDarkMode(boolean dark) { darkMode = dark; applyLookAndFeel(); }
+    public static void toggleDarkMode() { setDarkMode(!darkMode); }
+
+    /**
+     * Applies the palette to every standard Swing component, including dialogs, dropdowns,
+     * scroll bars and file choosers. Metal is used because native themes ignore custom colors.
+     */
+    public static void applyLookAndFeel() {
+        try {
+            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+        } catch (Exception ex) {
+            throw new IllegalStateException("Could not set the look and feel", ex);
+        }
+        UIManager.put("swing.boldMetal", Boolean.FALSE);
+
+        String[] surfaces = {"Panel", "OptionPane", "Viewport", "ScrollPane", "FileChooser", "ColorChooser",
+                "CheckBox", "RadioButton", "Label", "TabbedPane", "SplitPane", "ToolBar", "MenuBar", "Menu",
+                "MenuItem", "PopupMenu", "Slider", "ScrollBar", "Separator", "RootPane"};
+        for (String k : surfaces) {
+            put(k + ".background", bgSurface());
+            put(k + ".foreground", textPrimary());
+        }
+        String[] inputs = {"TextField", "PasswordField", "FormattedTextField", "TextArea", "TextPane",
+                "EditorPane", "ComboBox", "List", "Table", "Tree", "Spinner"};
+        for (String k : inputs) {
+            put(k + ".background", inputBg());
+            put(k + ".foreground", textPrimary());
+            put(k + ".inactiveForeground", textSecondary());
+            put(k + ".disabledForeground", textMuted());
+            put(k + ".inactiveBackground", bgSurfaceAlt());
+            put(k + ".disabledBackground", bgSurfaceAlt());
+            put(k + ".caretForeground", textPrimary());
+            put(k + ".selectionBackground", primarySoft());
+            put(k + ".selectionForeground", textPrimary());
+        }
+        for (String k : new String[]{"Button", "ToggleButton", "TableHeader"}) {
+            put(k + ".background", bgSurfaceAlt());
+            put(k + ".foreground", textPrimary());
+        }
+        put("OptionPane.messageForeground", textPrimary());
+        put("Button.select", border());
+        put("TitledBorder.titleColor", textPrimary());
+        put("TabbedPane.selected", bgSurfaceAlt());
+        put("ScrollBar.thumb", border());
+        put("ScrollBar.thumbHighlight", border());
+        put("ScrollBar.thumbShadow", border());
+        put("ScrollBar.track", bgSurface());
+        put("control", bgSurface());
+        put("text", textPrimary());
+
+        java.util.List<Object> flat = java.util.Arrays.asList(0f, 0f,
+                new ColorUIResource(bgSurfaceAlt()), new ColorUIResource(bgSurfaceAlt()),
+                new ColorUIResource(bgSurfaceAlt()));
+        for (String k : new String[]{"Button", "ToggleButton", "ScrollBar", "CheckBox", "RadioButton", "MenuBar"}) {
+            UIManager.put(k + ".gradient", flat);
+        }
     }
-    public static void toggleDarkMode() {
-        darkMode = !darkMode;
-        applyUiDefaults();
+
+    private static void put(String key, Color color) {
+        UIManager.put(key, new ColorUIResource(color));
     }
 
     public static float getFontScale() { return fontScale; }
     public static void setFontScale(float scale) { fontScale = Math.max(0.85f, Math.min(1.25f, scale)); }
-
-    /** Applies consistent Light/Dark defaults across standard controls and modal dialogs. */
-    public static void applyUiDefaults() {
-        Color app = bgApp();
-        Color surface = bgSurface();
-        Color alt = bgSurfaceAlt();
-        Color input = inputBg();
-        Color text = textPrimary();
-        Color textSec = textSecondary();
-        Color selBg = selectionBg();
-
-        UIManager.put("Panel.background", app);
-        UIManager.put("Panel.foreground", text);
-        UIManager.put("Label.foreground", text);
-        UIManager.put("OptionPane.background", surface);
-        UIManager.put("OptionPane.messageForeground", text);
-        UIManager.put("OptionPane.foreground", text);
-        UIManager.put("ComboBox.background", input);
-        UIManager.put("ComboBox.foreground", text);
-        UIManager.put("ComboBox.selectionBackground", selBg);
-        UIManager.put("ComboBox.selectionForeground", text);
-        UIManager.put("ComboBox.disabledBackground", alt);
-        UIManager.put("ComboBox.disabledForeground", textSec);
-        UIManager.put("List.background", input);
-        UIManager.put("List.foreground", text);
-        UIManager.put("List.selectionBackground", selBg);
-        UIManager.put("List.selectionForeground", text);
-        UIManager.put("TextField.background", input);
-        UIManager.put("TextField.foreground", text);
-        UIManager.put("TextField.caretForeground", text);
-        UIManager.put("TextField.inactiveForeground", textSec);
-        UIManager.put("PasswordField.background", input);
-        UIManager.put("PasswordField.foreground", text);
-        UIManager.put("PasswordField.caretForeground", text);
-        UIManager.put("TextArea.background", input);
-        UIManager.put("TextArea.foreground", text);
-        UIManager.put("TextArea.caretForeground", text);
-        UIManager.put("ScrollPane.background", surface);
-        UIManager.put("Viewport.background", surface);
-        UIManager.put("TabbedPane.background", surface);
-        UIManager.put("TabbedPane.foreground", text);
-        UIManager.put("TabbedPane.selected", alt);
-        UIManager.put("TabbedPane.contentAreaColor", surface);
-        UIManager.put("TabbedPane.focus", primary());
-        UIManager.put("Slider.background", surface);
-        UIManager.put("Slider.foreground", primary());
-        UIManager.put("Table.background", surface);
-        UIManager.put("Table.foreground", text);
-        UIManager.put("Table.selectionBackground", selBg);
-        UIManager.put("Table.selectionForeground", text);
-        UIManager.put("Table.gridColor", border());
-        UIManager.put("TableHeader.background", alt);
-        UIManager.put("TableHeader.foreground", textSec);
-        UIManager.put("ToolTip.background", alt);
-        UIManager.put("ToolTip.foreground", text);
-    }
 
     // --- Color Palette ---
     public static Color bgApp() {
@@ -118,7 +116,7 @@ public final class ThemeManager {
         return darkMode ? new Color(241, 245, 249) : new Color(15, 23, 42);
     }
     public static Color textSecondary() {
-        return darkMode ? new Color(180, 194, 212) : new Color(71, 85, 105);
+        return darkMode ? new Color(203, 213, 225) : new Color(71, 85, 105);
     }
     public static Color textMuted() {
         return darkMode ? new Color(148, 163, 184) : new Color(100, 116, 139);
@@ -130,10 +128,7 @@ public final class ThemeManager {
         return darkMode ? new Color(37, 99, 235) : new Color(30, 64, 175);
     }
     public static Color primarySoft() {
-        return darkMode ? new Color(30, 58, 138) : new Color(239, 246, 255);
-    }
-    public static Color selectionBg() {
-        return darkMode ? new Color(30, 64, 135) : new Color(219, 234, 254);
+        return darkMode ? new Color(30, 58, 110) : new Color(239, 246, 255);
     }
     public static Color success() {
         return darkMode ? new Color(52, 211, 153) : new Color(5, 150, 105);
