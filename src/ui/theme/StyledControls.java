@@ -1,24 +1,17 @@
 package ui.theme;
 
 import javax.swing.BorderFactory;
-import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
-import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
-import javax.swing.plaf.basic.BasicComboBoxUI;
-import javax.swing.plaf.basic.BasicComboPopup;
-import javax.swing.plaf.basic.BasicScrollBarUI;
-import javax.swing.plaf.basic.ComboPopup;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
 import java.awt.BasicStroke;
@@ -29,7 +22,6 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -78,6 +70,7 @@ public final class StyledControls {
                 } else if (variant == ButtonVariant.DESTRUCTIVE) {
                     bg = pressed ? ThemeManager.dangerHover().darker()
                             : (hovered ? ThemeManager.dangerHover() : ThemeManager.danger());
+                    if (ThemeManager.isDarkMode()) bg = bg.darker();
                     fg = Color.WHITE;
                 } else if (variant == ButtonVariant.SECONDARY) {
                     bg = pressed ? ThemeManager.border()
@@ -87,7 +80,7 @@ public final class StyledControls {
                 } else if (variant == ButtonVariant.NAV) {
                     bg = activeNav ? ThemeManager.primarySoft()
                             : (hovered ? ThemeManager.bgSurfaceAlt() : new Color(0, 0, 0, 0));
-                    fg = activeNav ? ThemeManager.primary() : ThemeManager.textSecondary();
+                    fg = activeNav ? (ThemeManager.isDarkMode() ? Color.WHITE : ThemeManager.primary()) : ThemeManager.textSecondary();
                 } else {
                     bg = hovered ? ThemeManager.bgSurfaceAlt() : new Color(0, 0, 0, 0);
                     fg = ThemeManager.textSecondary();
@@ -204,129 +197,20 @@ public final class StyledControls {
         JTextArea area = new JTextArea(rows, cols);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
-        area.setOpaque(true);
         area.setFont(ThemeManager.fontBody());
         area.setForeground(ThemeManager.textPrimary());
         area.setBackground(ThemeManager.inputBg());
         area.setCaretColor(ThemeManager.textPrimary());
-        area.setSelectionColor(ThemeManager.selectionBg());
-        area.setSelectedTextColor(ThemeManager.textPrimary());
         area.setBorder(new EmptyBorder(6, 8, 6, 8));
         return area;
     }
 
     public static <T> JComboBox<T> createComboBox(T[] items) {
         JComboBox<T> combo = new JComboBox<>(items);
-        styleComboBox(combo);
-        return combo;
-    }
-
-    public static <T> void styleComboBox(JComboBox<T> combo) {
         combo.setFont(ThemeManager.fontBody());
         combo.setBackground(ThemeManager.inputBg());
         combo.setForeground(ThemeManager.textPrimary());
-        combo.setOpaque(true);
-        combo.setBorder(BorderFactory.createLineBorder(ThemeManager.border(), 1, true));
-        combo.setUI(new BasicComboBoxUI() {
-            @Override
-            protected JButton createArrowButton() {
-                JButton arrow = new JButton() {
-                    @Override
-                    protected void paintComponent(Graphics g) {
-                        Graphics2D g2 = (Graphics2D) g.create();
-                        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                        Color bg = combo.isEnabled() ? ThemeManager.inputBg() : ThemeManager.bgSurfaceAlt();
-                        g2.setColor(bg);
-                        g2.fillRect(0, 0, getWidth(), getHeight());
-                        int cx = getWidth() / 2;
-                        int cy = getHeight() / 2;
-                        int[] xs = {cx - 4, cx, cx + 4};
-                        int[] ys = {cy - 2, cy + 3, cy - 2};
-                        g2.setColor(combo.isEnabled() ? ThemeManager.textSecondary() : ThemeManager.textMuted());
-                        g2.drawPolyline(xs, ys, 3);
-                        g2.dispose();
-                    }
-                };
-                arrow.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
-                arrow.setContentAreaFilled(false);
-                arrow.setFocusPainted(false);
-                arrow.setOpaque(false);
-                arrow.setPreferredSize(new Dimension(26, 26));
-                return arrow;
-            }
-
-            @Override
-            public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean hasFocus) {
-                g.setColor(combo.isEnabled() ? ThemeManager.inputBg() : ThemeManager.bgSurfaceAlt());
-                g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-            }
-
-            @Override
-            protected ComboPopup createPopup() {
-                BasicComboPopup popup = new BasicComboPopup(comboBox) {
-                    @Override
-                    protected JScrollPane createScroller() {
-                        JScrollPane sp = super.createScroller();
-                        styleScrollBars(sp, ThemeManager.inputBg());
-                        return sp;
-                    }
-                };
-                popup.setBorder(BorderFactory.createLineBorder(ThemeManager.border(), 1));
-                popup.getList().setBackground(ThemeManager.inputBg());
-                popup.getList().setForeground(ThemeManager.textPrimary());
-                popup.getList().setSelectionBackground(ThemeManager.selectionBg());
-                popup.getList().setSelectionForeground(ThemeManager.textPrimary());
-                return popup;
-            }
-        });
-        combo.setRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
-                JLabel lbl = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                lbl.setFont(ThemeManager.fontBody());
-                lbl.setOpaque(true);
-                lbl.setBorder(new EmptyBorder(4, 10, 4, 10));
-                if (!combo.isEnabled() && index < 0) {
-                    lbl.setBackground(ThemeManager.bgSurfaceAlt());
-                    lbl.setForeground(ThemeManager.textSecondary());
-                } else if (isSelected) {
-                    lbl.setBackground(ThemeManager.selectionBg());
-                    lbl.setForeground(ThemeManager.textPrimary());
-                } else {
-                    lbl.setBackground(ThemeManager.inputBg());
-                    lbl.setForeground(ThemeManager.textPrimary());
-                }
-                return lbl;
-            }
-        });
-        Dimension pref = combo.getPreferredSize();
-        combo.setPreferredSize(new Dimension(Math.max(pref.width, 110), Math.max(pref.height, 34)));
-    }
-
-    public static <T> void styleList(JList<T> list) {
-        list.setFont(ThemeManager.fontBody());
-        list.setBackground(ThemeManager.inputBg());
-        list.setForeground(ThemeManager.textPrimary());
-        list.setSelectionBackground(ThemeManager.selectionBg());
-        list.setSelectionForeground(ThemeManager.textPrimary());
-        list.setOpaque(true);
-        list.setCellRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> l, Object value, int index, boolean isSelected, boolean cellHasFocus) {
-                JLabel lbl = (JLabel) super.getListCellRendererComponent(l, value, index, isSelected, cellHasFocus);
-                lbl.setFont(list.getFont());
-                lbl.setOpaque(true);
-                lbl.setBorder(new EmptyBorder(4, 8, 4, 8));
-                if (isSelected) {
-                    lbl.setBackground(ThemeManager.selectionBg());
-                    lbl.setForeground(ThemeManager.textPrimary());
-                } else {
-                    lbl.setBackground(ThemeManager.inputBg());
-                    lbl.setForeground(ThemeManager.textPrimary());
-                }
-                return lbl;
-            }
-        });
+        return combo;
     }
 
     private static void styleInput(JTextField field) {
@@ -334,9 +218,6 @@ public final class StyledControls {
         field.setForeground(ThemeManager.textPrimary());
         field.setBackground(ThemeManager.inputBg());
         field.setCaretColor(ThemeManager.textPrimary());
-        field.setSelectionColor(ThemeManager.selectionBg());
-        field.setSelectedTextColor(ThemeManager.textPrimary());
-        field.setOpaque(true);
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(ThemeManager.border(), 1, true),
                 new EmptyBorder(6, 10, 6, 10)));
@@ -347,7 +228,7 @@ public final class StyledControls {
         table.setFont(ThemeManager.fontBody());
         table.setForeground(ThemeManager.textPrimary());
         table.setBackground(ThemeManager.bgSurface());
-        table.setSelectionBackground(ThemeManager.selectionBg());
+        table.setSelectionBackground(ThemeManager.primarySoft());
         table.setSelectionForeground(ThemeManager.textPrimary());
         table.setGridColor(ThemeManager.border());
         table.setRowHeight(32);
@@ -368,10 +249,7 @@ public final class StyledControls {
                 if (c instanceof JLabel) {
                     ((JLabel) c).setBorder(new EmptyBorder(0, 10, 0, 10));
                 }
-                if (sel) {
-                    c.setBackground(ThemeManager.selectionBg());
-                    c.setForeground(ThemeManager.textPrimary());
-                } else {
+                if (!sel) {
                     c.setBackground(row % 2 == 0 ? ThemeManager.bgSurface() : ThemeManager.bgSurfaceAlt());
                     c.setForeground(ThemeManager.textPrimary());
                 }
@@ -382,80 +260,10 @@ public final class StyledControls {
     }
 
     public static JScrollPane wrapScroll(Component view) {
-        boolean inputLike = (view instanceof JTextArea) || (view instanceof JList);
-        Color bg = inputLike ? ThemeManager.inputBg() : ThemeManager.bgSurface();
         JScrollPane sp = new JScrollPane(view);
-        sp.setOpaque(true);
-        sp.setBackground(bg);
-        sp.getViewport().setOpaque(true);
-        sp.getViewport().setBackground(bg);
         sp.setBorder(BorderFactory.createLineBorder(ThemeManager.border(), 1, true));
-        styleScrollBars(sp, bg);
+        sp.getViewport().setBackground(ThemeManager.bgSurface());
         return sp;
-    }
-
-    public static void styleScrollBars(JScrollPane sp, Color trackColor) {
-        sp.setBackground(trackColor);
-        sp.getViewport().setBackground(trackColor);
-        JPanel corner = new JPanel();
-        corner.setBackground(trackColor);
-        sp.setCorner(JScrollPane.LOWER_RIGHT_CORNER, corner);
-        if (sp.getVerticalScrollBar() != null) {
-            sp.getVerticalScrollBar().setUI(createThemedScrollBarUI(trackColor));
-            sp.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
-            sp.getVerticalScrollBar().setOpaque(true);
-            sp.getVerticalScrollBar().setBackground(trackColor);
-        }
-        if (sp.getHorizontalScrollBar() != null) {
-            sp.getHorizontalScrollBar().setUI(createThemedScrollBarUI(trackColor));
-            sp.getHorizontalScrollBar().setPreferredSize(new Dimension(0, 10));
-            sp.getHorizontalScrollBar().setOpaque(true);
-            sp.getHorizontalScrollBar().setBackground(trackColor);
-        }
-    }
-
-    private static BasicScrollBarUI createThemedScrollBarUI(Color trackColor) {
-        return new BasicScrollBarUI() {
-            @Override
-            protected void configureScrollBarColors() {
-                this.thumbColor = ThemeManager.border();
-                this.trackColor = trackColor;
-            }
-
-            @Override
-            protected JButton createDecreaseButton(int orientation) {
-                return zeroButton();
-            }
-
-            @Override
-            protected JButton createIncreaseButton(int orientation) {
-                return zeroButton();
-            }
-
-            private JButton zeroButton() {
-                JButton b = new JButton();
-                b.setPreferredSize(new Dimension(0, 0));
-                b.setMinimumSize(new Dimension(0, 0));
-                b.setMaximumSize(new Dimension(0, 0));
-                return b;
-            }
-
-            @Override
-            protected void paintTrack(Graphics g, javax.swing.JComponent c, Rectangle r) {
-                g.setColor(trackColor);
-                g.fillRect(r.x, r.y, r.width, r.height);
-            }
-
-            @Override
-            protected void paintThumb(Graphics g, javax.swing.JComponent c, Rectangle r) {
-                if (r.isEmpty() || !scrollbar.isEnabled()) return;
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(ThemeManager.textMuted());
-                g2.fill(new RoundRectangle2D.Float(r.x + 2, r.y + 2, Math.max(4, r.width - 4), Math.max(4, r.height - 4), 6f, 6f));
-                g2.dispose();
-            }
-        };
     }
 
     public static JPanel createEmptyState(String title, String message) {
